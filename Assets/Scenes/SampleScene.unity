@@ -489,7 +489,7 @@ Grid:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1432026137}
   m_Enabled: 1
-  m_CellSize: {x: 0.16, y: 0.16, z: 0}
+  m_CellSize: {x: 1, y: 1, z: 0}
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 0
   m_CellSwizzle: 0
@@ -522,8 +522,83 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tilemap: {fileID: 298790380}
-  waterTile: {fileID: 11400000, guid: 16246071a4fb84a4691137349731df7c, type: 2}
-  grassTile: {fileID: 11400000, guid: 8bb12632788998e40a07389c3adf2097, type: 2}
+  width: 256
+  height: 256
+  chunkSize: 256
+  noiseScale: 50
+  octaves: 4
+  persistence: 0.5
+  lacunarity: 2
+  seed: 0
+  offset: {x: 0, y: 0}
+  deepWaterSprite: {fileID: -4230143179784420455, guid: 5624eca613b975e4aa329db8fb7398da, type: 3}
+  waterSprite: {fileID: -4230143179784420455, guid: 5624eca613b975e4aa329db8fb7398da, type: 3}
+  sandSprite: {fileID: 4360390788417139489, guid: ca6f0c7bf5abfc9499f01a7995713880, type: 3}
+  grassSprite: {fileID: -1161009669219941678, guid: ebe7cd5925c67eb49beba4bd5733244a, type: 3}
+  forestSprite: {fileID: -1161009669219941678, guid: ebe7cd5925c67eb49beba4bd5733244a, type: 3}
+  dirtSprite: {fileID: 5634026908348037240, guid: 8d84ff08704725448b7411471d14c8af, type: 3}
+  stoneSprite: {fileID: 5725184139431673129, guid: de92ffce4952b0b4ea2d1fcc7e3c16c0, type: 3}
+  snowSprite: {fileID: 7288469130023325090, guid: 0e43882bfe4280044b0bb34693236357, type: 3}
+  terrainGradient:
+    serializedVersion: 2
+    key0: {r: 0, g: 0.031424284, b: 1, a: 1}
+    key1: {r: 0.10196078, g: 0.53249913, b: 1, a: 1}
+    key2: {r: 1, g: 0.69505864, b: 0.35294116, a: 0}
+    key3: {r: 0.14991237, g: 0.7075472, b: 0, a: 0}
+    key4: {r: 0.4245283, g: 0.4245283, b: 0.4245283, a: 0}
+    key5: {r: 0.5943396, g: 0.5943396, b: 0.5943396, a: 0}
+    key6: {r: 1, g: 1, b: 1, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 19661
+    ctime2: 29491
+    ctime3: 36044
+    ctime4: 45875
+    ctime5: 55705
+    ctime6: 65535
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 7
+    m_NumAlphaKeys: 2
+  moistureGradient:
+    serializedVersion: 2
+    key0: {r: 0.6698113, g: 0.42397583, b: 0.25591847, a: 1}
+    key1: {r: 1, g: 1, b: 1, a: 0.43137255}
+    key2: {r: 0, g: 0.3773585, b: 0.005734102, a: 1}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 32768
+    ctime2: 65535
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 32768
+    atime2: 65535
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 3
+    m_NumAlphaKeys: 3
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
