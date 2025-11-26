@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -44,15 +45,33 @@ public class WorldGenerator : MonoBehaviour
     public Color stoneColor = new Color(0.5f, 0.5f, 0.5f, 1f);
     public Color snowColor = new Color(1f, 1f, 1f, 1f);
 
+    [Header("Village Settings")]
+    public int villageCount = 10;
+    public int minHousesPerVillage = 4;
+    public int maxHousesPerVillage = 10;
+    public int villageRadius = 12; // rayon (en tiles) dans lequel on place les maisons
+    public int houseMinSize = 2;
+    public int houseMaxSize = 5;
+    public TileBase houseTile;     // sprite bois / sol maison
+    public TileBase pathTile;      // dirt_Path
+    [Range(0f, 1f)]
+    public float minLandHeightForVillage = 0.5f; // n'accepter que les positions avec height >= seuil
+    [Range(0f, 1f)]
+    public float maxLandHeightForVillage = 0.7f;   // au-dessus = trop montagneux
+
+
+
     private Tile deepWaterTile, waterTile, sandTile, grassTile, forestTile, dirtTile, stoneTile, snowTile;
 
-    void Start() {
+    void Start()
+    {
         CreateTilesFromSprites();
         if (seed == 0) seed = Random.Range(0, 100000);
         StartCoroutine(GenerateMapRoutine());
     }
 
-    void CreateTilesFromSprites() {
+    void CreateTilesFromSprites()
+    {
         // We create empty white tiles to color them later
         deepWaterTile = CreateTile(deepWaterSprite);
         waterTile = CreateTile(waterSprite);
@@ -64,7 +83,8 @@ public class WorldGenerator : MonoBehaviour
         snowTile = CreateTile(snowSprite);
     }
 
-    Tile CreateTile(Sprite s) {
+    Tile CreateTile(Sprite s)
+    {
         if (s == null) return null;
         Tile t = ScriptableObject.CreateInstance<Tile>();
         t.sprite = s;
@@ -72,20 +92,41 @@ public class WorldGenerator : MonoBehaviour
         return t;
     }
 
-    IEnumerator GenerateMapRoutine() {
+    IEnumerator GenerateMapRoutine()
+    {
         Debug.Log("Generating Smooth Biomes...");
-        float startTime = Time.realtimeSinceStartup;
+        float start = Time.realtimeSinceStartup;
 
-        for (int x = 0; x < width; x += chunkSize) {
-            for (int y = 0; y < height; y += chunkSize) {
+        for (int x = 0; x < width; x += chunkSize)
+        {
+            for (int y = 0; y < height; y += chunkSize)
+            {
                 GenerateChunk(x, y);
                 yield return null;
             }
         }
-        Debug.Log($"Finished in {Time.realtimeSinceStartup - startTime}s");
+
+        // Creation and call of VillageGenerator after the map drawing
+        var vg = new VillageGenerator(tilemap, (xx, yy) => GetFractalNoise(xx, yy, seed, noiseScale), width, height, seed);
+        // transférer les settings depuis ton WorldGenerator si besoin :
+        vg.villageCount = villageCount;
+        vg.minHousesPerVillage = minHousesPerVillage;
+        vg.maxHousesPerVillage = maxHousesPerVillage;
+        vg.villageRadius = villageRadius;
+        vg.houseMinSize = houseMinSize;
+        vg.houseMaxSize = houseMaxSize;
+        vg.houseTile = houseTile;
+        vg.pathTile = pathTile;
+        vg.minLandHeightForVillage = minLandHeightForVillage;
+        vg.maxLandHeightForVillage = maxLandHeightForVillage;
+
+        vg.GenerateVillages();
+
+        Debug.Log($"Finished in {Time.realtimeSinceStartup - start}s");
     }
 
-    void GenerateChunk(int startX, int startY) {
+    void GenerateChunk(int startX, int startY)
+    {
         int currentChunkWidth = Mathf.Min(chunkSize, width - startX);
         int currentChunkHeight = Mathf.Min(chunkSize, height - startY);
 
@@ -96,8 +137,10 @@ public class WorldGenerator : MonoBehaviour
 
         int index = 0;
 
-        for (int x = 0; x < currentChunkWidth; x++) {
-            for (int y = 0; y < currentChunkHeight; y++) {
+        for (int x = 0; x < currentChunkWidth; x++)
+        {
+            for (int y = 0; y < currentChunkHeight; y++)
+            {
                 int worldX = startX + x;
                 int worldY = startY + y;
 
@@ -120,23 +163,25 @@ public class WorldGenerator : MonoBehaviour
 
         // Unlock the tile colors for painting
         // TileFlags.None allows script control over color
-        for (int i = 0; i < totalTiles; i++) {
+        for (int i = 0; i < totalTiles; i++)
+        {
             tilemap.SetTileFlags(positions[i], TileFlags.None);
             tilemap.SetColor(positions[i], colors[i]);
         }
 
-        
     }
 
     // COLOR BLENDING
-    Color GetSmoothColor(float height, float moisture) {
+    Color GetSmoothColor(float height, float moisture)
+    {
         // WATER
         if (height < 0.3f) return deepWaterColor;
         if (height < 0.45f) return Color.Lerp(deepWaterColor, waterColor, (height - 0.3f) / 0.15f);
         if (height < 0.5f) return sandColor;
 
         // MOUNTAINS (Blend Stone -> Snow)
-        if (height > 0.7f) {
+        if (height > 0.7f)
+        {
             float t = Mathf.InverseLerp(0.7f, 0.85f, height);
             return Color.Lerp(stoneColor, snowColor, t);
         }
@@ -146,23 +191,28 @@ public class WorldGenerator : MonoBehaviour
         // 0.0 - 0.5 : Desert -> Grass
         // 0.5 - 1.0 : Grass -> Forest
 
-        if (moisture < 0.5f) {
+        if (moisture < 0.5f)
+        {
             // Blend Desert to Grass
             float t = moisture / 0.5f;
             return Color.Lerp(dirtColor, grassColor, t);
-        } else {
+        }
+        else
+        {
             // Blend Grass to Forest
             float t = (moisture - 0.5f) / 0.5f;
             return Color.Lerp(grassColor, forestColor, t);
         }
     }
 
-    float GetFractalNoise(int x, int y, int seed, float scale) {
+    float GetFractalNoise(int x, int y, int seed, float scale)
+    {
         float amplitude = 1;
         float frequency = 1;
         float noiseHeight = 0;
 
-        for (int i = 0; i < octaves; i++) {
+        for (int i = 0; i < octaves; i++)
+        {
             float xCoord = (x + offset.x) / scale * frequency + seed;
             float yCoord = (y + offset.y) / scale * frequency + seed;
             noiseHeight += Mathf.PerlinNoise(xCoord, yCoord) * amplitude;
@@ -172,7 +222,8 @@ public class WorldGenerator : MonoBehaviour
         return Mathf.Clamp01(noiseHeight / 1.5f);
     }
 
-    TileBase GetBiomeTile(float height, float moisture) {
+    TileBase GetBiomeTile(float height, float moisture)
+    {
         // This selects the SPRITE texture
         if (height < 0.3f) return deepWaterTile;
         if (height < 0.45f) return waterTile;
@@ -184,4 +235,5 @@ public class WorldGenerator : MonoBehaviour
         else if (moisture < 0.55f) return grassTile;
         else return forestTile;
     }
+
 }
