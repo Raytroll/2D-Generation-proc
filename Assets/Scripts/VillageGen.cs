@@ -17,6 +17,10 @@ public class VillageGenerator
     public float minLandHeightForVillage = 0.5f;
     public float maxLandHeightForVillage = 0.7f;
 
+    public TileBase specialHouseTile;
+    public float specialHouseChance = 0.2f;
+    public int specialHouseMinSize = 4;
+    public int specialHouseMaxSize = 6;
 
     private readonly Tilemap tilemap;
     private readonly Func<int, int, float> getElevation; // delegate pour récupérer l'elevation (x,y) -> [0,1]
@@ -76,30 +80,57 @@ public class VillageGenerator
 
         occupied.Add(center);
 
-        // On accumule en batches pour limiter les appels SetTiles
-        var batchPositions = new List<Vector3Int>();
+        // 1. Déterminer si une maison spéciale doit être construite et, si oui, laquelle.
+        int specialHouseIndex = -1;
+        if (specialHouseTile != null && rng.NextDouble() < specialHouseChance)
+        {
+            // Tirer au sort l'index de la maison qui sera spéciale (entre 0 et houseCount-1)
+            specialHouseIndex = rng.Next(0, houseCount);
+            Debug.Log($"Village à {center}: Maison spéciale à l'index {specialHouseIndex}");
+        }
+
+
+        // On accumule en batches pour limiter les appels SetTiles
+        var batchPositions = new List<Vector3Int>();
         var batchTiles = new List<TileBase>();
 
         for (int i = 0; i < houseCount; i++)
         {
+            
+            TileBase currentHouseTile = houseTile;
+            int minSize = houseMinSize;
+            int maxSize = houseMaxSize;
+            int zLayer = 0; // Couche Z par défaut (pour être sous les maisons spéciales)
+
+            if (i == specialHouseIndex)
+            {
+                currentHouseTile = specialHouseTile;
+                minSize = specialHouseMinSize; // Utilisation des bornes spécifiques
+                maxSize = specialHouseMaxSize;
+                zLayer = 1; // Dessiner la maison spéciale sur une couche Z supérieure (pour être au-dessus des chemins/maisons normales)
+            }
+
+
             bool placed = false;
             for (int attempt = 0; attempt < 30 && !placed; attempt++)
             {
+                // Calcul des coordonnées du centre de la maison (hx, hy) dans le rayon (r)
                 float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
                 float r = (float)(rng.NextDouble() * villageRadius);
                 int hx = center.x + Mathf.RoundToInt(Mathf.Cos(angle) * r);
                 int hy = center.y + Mathf.RoundToInt(Mathf.Sin(angle) * r);
 
-                int w = rng.Next(houseMinSize, houseMaxSize + 1);
-                int h = rng.Next(houseMinSize, houseMaxSize + 1);
+                // Utiliser les bornes de taille déterminées (minSize, maxSize)
+                int w = rng.Next(minSize, maxSize + 1);
+                int h = rng.Next(minSize, maxSize + 1);
 
                 int left = hx - w / 2;
                 int bottom = hy - h / 2;
 
                 if (left < 1 || bottom < 1 || left + w >= worldWidth - 1 || bottom + h >= worldHeight - 1) continue;
 
-                // Test elevation + pente simple : min/max dans le rect
-                bool canBuild = true;
+                // Test elevation + pente simple : min/max dans le rect
+                bool canBuild = true;
                 float minE = 1f, maxE = 0f;
                 for (int px = left; px < left + w && canBuild; px++)
                     for (int py = bottom; py < bottom + h && canBuild; py++)
@@ -111,21 +142,25 @@ public class VillageGenerator
                     }
 
                 if (!canBuild) continue;
-                // Optionnel : éviter pente trop forte
-                if (maxE - minE > 0.12f) continue;
+                // Optionnel : éviter pente trop forte
+                if (maxE - minE > 0.12f) continue;
 
+                // Test d'overlap
                 bool overlap = false;
                 for (int px = left; px < left + w && !overlap; px++)
                     for (int py = bottom; py < bottom + h && !overlap; py++)
+                        // On vérifie l'overlap sur la couche Z=0 car les bâtiments normaux et spéciaux partagent cet espace X/Y.
                         if (occupied.Contains(new Vector2Int(px, py))) overlap = true;
                 if (overlap) continue;
 
-                // Ajouter au batch
-                for (int px = left; px < left + w; px++)
+                // Ajouter au batch
+                for (int px = left; px < left + w; px++)
                     for (int py = bottom; py < bottom + h; py++)
                     {
-                        batchPositions.Add(new Vector3Int(px, py, 0));
-                        batchTiles.Add(houseTile);
+                        // Utiliser la zLayer déterminée (0 ou 1)
+                        batchPositions.Add(new Vector3Int(px, py, zLayer));
+                        batchTiles.Add(currentHouseTile);
+                        // Marquer l'espace X/Y comme occupé, quelle que soit la Z.
                         occupied.Add(new Vector2Int(px, py));
                     }
 
@@ -134,12 +169,12 @@ public class VillageGenerator
             }
         }
 
-        // Appliquer les maisons en une fois
-        if (batchPositions.Count > 0)
+        // Appliquer les maisons en une fois
+        if (batchPositions.Count > 0)
             tilemap.SetTiles(batchPositions.ToArray(), batchTiles.ToArray());
 
-        // Carve paths (on peut aussi batcher les chemins)
-        foreach (var hc in houseCenters) CarvePath(hc, center);
+        // Carve paths (les chemins sont dessinés à Z=0 par CarvePath)
+        foreach (var hc in houseCenters) CarvePath(hc, center);
         for (int i = 0; i < houseCenters.Count - 1; i++) CarvePath(houseCenters[i], houseCenters[i + 1]);
     }
 
@@ -165,8 +200,11 @@ public class VillageGenerator
     void SetPathTileSafe(Vector3Int pos)
     {
         if (pos.x < 0 || pos.x >= worldWidth || pos.y < 0 || pos.y >= worldHeight) return;
+
+        pos.z = 0; // S'assurer que le chemin est à Z=0
+
         TileBase current = tilemap.GetTile(pos);
-        if (current == houseTile) return;
+        if (current == houseTile || current == specialHouseTile) return; // Évite d'écraser n'importe quelle maison par un chemin
         tilemap.SetTile(pos, pathTile);
     }
 }

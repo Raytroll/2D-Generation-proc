@@ -58,7 +58,15 @@ public class WorldGenerator : MonoBehaviour
     public float minLandHeightForVillage = 0.5f; // n'accepter que les positions avec height >= seuil
     [Range(0f, 1f)]
     public float maxLandHeightForVillage = 0.7f;   // au-dessus = trop montagneux
-
+   
+    [Header("Special House Settings")] // NOUVEAUX CHAMPS
+    public TileBase specialHouseTile; // sprite / sol maison en pierre
+    [Range(0f, 1f)]
+    public float specialHouseChance = 0.2f; // chance que 1 maison par village soit spéciale
+    // NOUVEAUX CHAMPS DE TAILLE
+    public int specialHouseMinSize = 4; // Par exemple, une maison spéciale plus grande
+    public int specialHouseMaxSize = 6;
+    // ... (autres paramètres de hauteur)
 
 
     private Tile deepWaterTile, waterTile, sandTile, grassTile, forestTile, dirtTile, stoneTile, snowTile;
@@ -108,7 +116,6 @@ public class WorldGenerator : MonoBehaviour
 
         // Creation and call of VillageGenerator after the map drawing
         var vg = new VillageGenerator(tilemap, (xx, yy) => GetFractalNoise(xx, yy, seed, noiseScale), width, height, seed);
-        // transférer les settings depuis ton WorldGenerator si besoin :
         vg.villageCount = villageCount;
         vg.minHousesPerVillage = minHousesPerVillage;
         vg.maxHousesPerVillage = maxHousesPerVillage;
@@ -117,8 +124,12 @@ public class WorldGenerator : MonoBehaviour
         vg.houseMaxSize = houseMaxSize;
         vg.houseTile = houseTile;
         vg.pathTile = pathTile;
+        vg.specialHouseTile = specialHouseTile;
+        vg.specialHouseChance = specialHouseChance;
         vg.minLandHeightForVillage = minLandHeightForVillage;
         vg.maxLandHeightForVillage = maxLandHeightForVillage;
+        vg.specialHouseMinSize = specialHouseMinSize;
+        vg.specialHouseMaxSize = specialHouseMaxSize;
 
         vg.GenerateVillages();
 
